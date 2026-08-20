@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#eef7ff" />
+  <title>bloxd inside</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{
+      --bg:#f4f9ff; --panel:#ffffff; --line:#d9e8f6; --blue:#2f8cf6; --blue2:#74b8ff;
+      --navy:#12314f; --muted:#6d8298; --soft:#eaf4ff; --danger:#df4f5f; --ok:#1ca269;
+      --shadow:0 6px 24px rgba(30,90,140,.08); --radius:16px;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;font-family:Arial,"Noto Sans KR",sans-serif;background:var(--bg);color:var(--navy)}
+    button,input,textarea,select{font:inherit}
+    button{cursor:pointer;border:0}
+    .app{min-height:100vh;display:grid;grid-template-columns:205px minmax(0,1fr) 240px;grid-template-rows:74px 1fr}
+    header{grid-column:1/-1;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center;position:sticky;top:0;z-index:10}
+    .logo{font-size:26px;font-weight:800;letter-spacing:.3px}
+    .logo span{color:var(--blue)}
+    .status{position:absolute;right:18px;top:18px;background:var(--soft);color:var(--blue);padding:8px 12px;border-radius:999px;font-size:12px;font-weight:700}
+    aside{background:#fff;min-width:0}
+    .left{border-right:1px solid var(--line);padding:18px 12px}
+    .right{border-left:1px solid var(--line);padding:18px 14px}
+    .menu-title{font-size:12px;color:#9aaaba;margin:8px 8px 10px;font-weight:800}
+    .navbtn{width:100%;text-align:left;background:transparent;color:#416079;padding:12px 12px;border-radius:12px;margin:3px 0;font-weight:700}
+    .navbtn:hover,.navbtn.active{background:var(--soft);color:var(--blue)}
+    main{padding:18px;min-width:0}
+    .topgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+    .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .tabs{display:flex;gap:8px;padding:10px;border-bottom:1px solid var(--line);overflow:auto}
+    .tab{background:#f6fbff;color:#557089;padding:9px 12px;border-radius:10px;font-weight:800;white-space:nowrap}
+    .tab.active{background:var(--blue);color:#fff}
+    .content{padding:14px}
+    .hero{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:16px;background:linear-gradient(180deg,#fafdff,#eff8ff);border-bottom:1px solid var(--line)}
+    .hero h2{margin:0 0 5px;font-size:20px}.hero p{margin:0;color:var(--muted);font-size:13px}
+    .pill{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;background:#eaf5ff;border-radius:999px;color:#2c7fd6;font-size:12px;font-weight:800}
+    .primary{background:var(--blue);color:#fff;padding:10px 14px;border-radius:11px;font-weight:800}
+    .ghost{background:#fff;color:#416079;padding:10px 14px;border-radius:11px;border:1px solid var(--line);font-weight:800}
+    .danger{background:#fff0f2;color:var(--danger);padding:7px 10px;border-radius:9px;font-weight:800}
+    .post{padding:14px;border-bottom:1px solid var(--line)}
+    .post:last-child{border-bottom:0}.post h3{margin:0 0 6px;font-size:16px}.meta{font-size:12px;color:var(--muted);margin-bottom:8px}
+    .badge{display:inline-block;margin-left:5px;padding:3px 7px;border-radius:999px;background:#eef6ff;color:#317dc8;font-weight:800;font-size:11px}
+    .body{font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+    .compose{padding:14px;border-top:1px solid var(--line);display:grid;gap:10px}
+    .row{display:flex;gap:9px;flex-wrap:wrap}.grow{flex:1}
+    input,textarea,select{width:100%;border:1px solid var(--line);background:#fff;border-radius:11px;padding:10px 12px;outline:none;color:var(--navy)}
+    input:focus,textarea:focus,select:focus{border-color:var(--blue2);box-shadow:0 0 0 3px #e8f4ff}
+    textarea{min-height:94px;resize:vertical}
+    .chatbox{height:520px;display:flex;flex-direction:column}.messages{flex:1;overflow:auto;padding:12px;background:#f8fcff}
+    .msg{padding:7px 6px}.msg .mmeta{font-size:11px;color:#7b90a4;margin-bottom:2px}.msg .txt{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+    .chat-input{padding:10px;border-top:1px solid var(--line);display:flex;gap:8px}.chat-input input{min-width:0}
+    .clans{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}.clan-card{padding:12px;border:1px solid var(--line);border-radius:12px;background:#fbfdff}.clan-card h4{margin:0 0 6px}.small{font-size:12px;color:var(--muted)}
+    .right h3{font-size:16px;margin:2px 0 12px}.notice{padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:#fbfdff}.notice b{display:block;margin-bottom:5px}
+    .admin{display:none;position:fixed;inset:0;background:rgba(15,41,66,.35);align-items:center;justify-content:center;z-index:50;padding:18px}.admin.open{display:flex}.admin-card{width:min(720px,100%);max-height:88vh;overflow:auto;background:#fff;border-radius:18px;border:1px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.2);padding:18px}.admin-head{display:flex;justify-content:space-between;align-items:center}.admin-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}.admin-table th,.admin-table td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+    .gamewrap{padding:10px}.gameframe{width:100%;height:620px;border:0;border-radius:12px;background:#0e1621}.fallback{padding:10px 0;font-size:12px;color:var(--muted)}
+    .empty{padding:40px 12px;text-align:center;color:var(--muted)}
+    .noticebar{padding:10px 12px;background:#fff7e8;border:1px solid #f4deb1;color:#7f5d19;border-radius:11px;font-size:12px;margin-bottom:12px}
+    .setup{padding:14px;background:#fff9ef;border:1px solid #f0ddb6;border-radius:12px;font-size:12px;line-height:1.5}
+    .setup code{background:#fff1d2;padding:2px 4px;border-radius:5px}
+    @media(max-width:980px){.app{grid-template-columns:74px minmax(0,1fr)}.right{display:none}.left{padding:12px 8px}.navbtn{font-size:0;text-align:center;padding:12px 6px}.navbtn::first-letter{font-size:18px}.menu-title{display:none}}
+    @media(max-width:700px){.app{grid-template-columns:1fr;grid-template-rows:64px auto auto}.left{border-right:0;border-bottom:1px solid var(--line);display:flex;gap:6px;overflow:auto}.left .menu-title{display:none}.navbtn{font-size:12px;white-space:nowrap;width:auto}.logo{font-size:22px}.status{display:none}main{padding:10px}.chatbox{height:480px}.gameframe{height:55vh}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="logo">bloxd <span>inside</span></div>
+      <div id="status" class="status">연결 준비 중…</div>
+    </header>
+
+    <aside class="left">
+      <div class="menu-title">메뉴</div>
+      <button class="navbtn active" data-view="feed">전-전체글</button>
+      <button class="navbtn" data-view="info">정-정보</button>
+      <button class="navbtn" data-view="clan">클-클랜</button>
+      <button class="navbtn" data-view="chat">채-채팅</button>
+      <button class="navbtn" data-view="play">플-플레이</button>
+      <div class="menu-title">내 공간</div>
+      <button class="navbtn" data-view="me">내-내 닉네임</button>
+      <button class="navbtn" data-view="friends">친-친구</button>
+      <button class="navbtn" data-view="written">쓴-쓴 글</button>
+    </aside>
+
+    <main>
+      <div id="noticebar" class="noticebar">닉네임 + 간단한 암호만 입력하면 바로 사용할 수 있어요.</div>
+      <section class="panel topgrid">
+        <div class="hero">
+          <div><h2 id="viewTitle">전체글</h2><p id="viewSub">커뮤니티의 최신 게시글</p></div>
+          <div class="row">
+            <span class="pill" id="identityPill">로그인 없음</span>
+            <button class="primary" id="openWrite">글쓰기</button>
+          </div>
+        </div>
+        <div id="viewRoot" class="content"></div>
+      </section>
+    </main>
+
+    <aside class="right">
+      <h3>공지 / 뭐시기</h3>
+      <div class="notice"><b>bloxdinside 오픈</b><div class="small">가볍게 즐기는 커뮤니티</div></div>
+      <div class="notice"><b>게임은 플레이 탭</b><div class="small">bloxd.io를 iframe으로 불러옵니다.</div></div>
+      <div class="notice"><b>매너 채팅</b><div class="small">부적절한 글은 관리자에게 삭제될 수 있어요.</div></div>
+      <div class="notice"><b>관리자</b><div class="small"><button class="ghost" id="adminBtn">관리자 로그인</button></div></div>
+      <div class="setup" id="setupHint">Supabase 설정 전에는 브라우저 안에서 데모 모드로 동작합니다. 온라인 공유를 시작하려면 아래 코드의 URL/키를 입력하고 Supabase SQL을 한 번 실행하세요.</div>
+    </aside>
+  </div>
+
+  <div id="modal" class="admin">
+    <div class="admin-card">
+      <div class="admin-head"><h3 id="modalTitle" style="margin:0">글쓰기</h3><button class="ghost" onclick="closeModal()">닫기</button></div>
+      <div id="modalBody" style="margin-top:12px"></div>
+    </div>
+  </div>
+
+<script>
+/* ================================================================
+   bloxdinside - single file community
+   ---------------------------------------------------------------
+   1) Supabase에서 새 프로젝트 생성
+   2) 아래 SUPABASE_URL / SUPABASE_ANON_KEY 입력
+   3) 이 파일 맨 아래의 SQL_SETUP 주석을 Supabase SQL Editor에 붙여넣기
+   4) Realtime이 켜지면 여러 사람이 같은 글/채팅/클랜을 공유합니다.
+   ================================================================ */
+
+const SUPABASE_URL = 'https://grgkbgkyesrpnguqyhqz.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_d5BQQNEo4TSgspjeLPAiIQ_CGUZ57jB';
+const supabaseReady = !SUPABASE_URL.includes('YOUR-PROJECT') && !SUPABASE_ANON_KEY.includes('YOUR_');
+const sb = supabaseReady ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+const LEVELS = ['ht1','ht2','ht3','ht4','ht5','lt1','lt2','lt3','lt4','lt5','언랭'];
+let currentView='feed';
+let currentIdentity=null;
+let currentClan=null;
+let onlineMode=supabaseReady;
+let posts=[]; let chats=[]; let clans=[]; let profiles=[];
+let realtimeChannel=null;
+
+const el=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>\"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\\':'&#39;'}[m]));
+const fmt=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const setStatus=(text,ok=false)=>{el('status').textContent=text;el('status').style.color=ok?'var(--ok)':'var(--blue)'};
+
+function demoLoad(){
+  const d=JSON.parse(localStorage.getItem('bloxdinside_demo')||'null')||{
+    profiles:[{id:'u1',nickname:'CUBER',level:'ht1',clan_id:'c1'},{id:'u2',nickname:'ddd',level:'lt1',clan_id:null}],
+    clans:[{id:'c1',name:'CUBER',owner_nickname:'CUBER'}],
+    posts:[{id:'p1',nickname:'CUBER',level:'ht1',clan_name:'CUBER',title:'환영합니다!',body:'bloxdinside 테스트 게시글입니다.',created_at:new Date().toISOString()}],
+    chats:[{id:'m1',channel:'global',clan_id:null,nickname:'CUBER',level:'ht1',message:'안녕하세요!',created_at:new Date().toISOString()}]
+  };
+  profiles=d.profiles;clans=d.clans;posts=d.posts;chats=d.chats;return d;
+}
+function demoSave(){localStorage.setItem('bloxdinside_demo',JSON.stringify({profiles,clans,posts,chats}))}
+
+async function boot(){
+  if(!onlineMode){demoLoad();setStatus('데모 모드');el('setupHint').innerHTML='온라인 모드: <code>SUPABASE_URL</code>와 <code>SUPABASE_ANON_KEY</code>를 입력한 뒤 SQL_SETUP을 Supabase SQL Editor에서 실행하세요.';render();return;}
+  setStatus('온라인 연결 중…');
+  try{
+    const {error}=await sb.from('posts').select('id').limit(1);
+    if(error) throw error;
+    await refreshAll();
+    subscribeRealtime();
+    setStatus('온라인 ●',true);el('setupHint').textContent='온라인 모드가 활성화되었습니다.';
+  }catch(e){console.error(e);setStatus('DB 연결 실패');el('setupHint').textContent='Supabase 설정 또는 SQL/RLS를 확인하세요. 자세한 오류는 브라우저 콘솔을 확인하세요.';demoLoad();render();}
+}
+
+async function refreshAll(){
+  const [a,b,c,d]=await Promise.all([
+    sb.from('posts').select('*').order('created_at',{ascending:false}).limit(100),
+    sb.from('chat_messages').select('*').order('created_at',{ascending:true}).limit(150),
+    sb.from('clans').select('*').order('name',{ascending:true}),
+    sb.from('profiles').select('id,nickname,level,clan_id').order('nickname',{ascending:true})
+  ]);
+  if(a.error) throw a.error;if(b.error) throw b.error;if(c.error) throw c.error;if(d.error) throw d.error;
+  posts=a.data||[];chats=b.data||[];clans=c.data||[];profiles=d.data||[];render();
+}
+function subscribeRealtime(){
+  if(realtimeChannel) sb.removeChannel(realtimeChannel);
+  realtimeChannel=sb.channel('bloxdinside-live')
+    .on('postgres_changes',{event:'*',schema:'public',table:'posts'},refreshAll)
+    .on('postgres_changes',{event:'*',schema:'public',table:'chat_messages'},refreshAll)
+    .on('postgres_changes',{event:'*',schema:'public',table:'clans'},refreshAll)
+    .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},refreshAll)
+    .subscribe();
+}
+
+async function rpc(name,args){
+  if(!onlineMode) return null;
+  const {data,error}=await sb.rpc(name,args); if(error) throw error; return data;
+}
+
+function identityCard(){
+  if(!currentIdentity) return '<div class="empty">아직 내 닉네임이 없습니다.<br><button class="primary" onclick="openIdentity()" style="margin-top:10px">닉네임 설정</button></div>';
+  return `<div class="panel" style="padding:14px">
+    <div style="font-weight:800;font-size:18px">${esc(currentIdentity.nickname)} <span class="badge">${esc(currentIdentity.level)}</span></div>
+    <div class="small" style="margin-top:6px">클랜: ${esc(currentIdentity.clan_name||'없음')}</div>
+    <div class="row" style="margin-top:12px"><button class="ghost" onclick="openIdentity()">닉네임/암호 변경</button>${currentIdentity.clan_id?'<button class="ghost" onclick="leaveClan()">클랜 탈퇴</button>':''}</div>
+  </div>`;
+}
+
+function render(){
+  el('identityPill').textContent=currentIdentity?`${currentIdentity.nickname} · ${currentIdentity.level}`:'로그인 없음';
+  if(currentView==='feed') renderFeed();
+  else if(currentView==='info') renderInfo();
+  else if(currentView==='clan') renderClan();
+  else if(currentView==='chat') renderChat('global');
+  else if(currentView==='play') renderPlay();
+  else if(currentView==='me') el('viewRoot').innerHTML=identityCard();
+  else if(currentView==='friends') renderFriends();
+  else if(currentView==='written') renderWritten();
+}
+function renderFeed(){
+  el('viewTitle').textContent='전체글';el('viewSub').textContent='커뮤니티의 최신 게시글';
+  const html=posts.length?posts.map(postHTML).join(''):'<div class="empty">아직 게시글이 없습니다.</div>';
+  el('viewRoot').innerHTML=html+`<div class="compose"><button class="primary" onclick="openPost()">+ 게시글 작성</button></div>`;
+}
+function postHTML(p){
+  return `<article class="post"><h3>${esc(p.title)}</h3><div class="meta">${esc(p.nickname)} ${p.clan_name?'<span class="badge">['+esc(p.clan_name)+']</span> ':''}<span class="badge">[${esc(p.level||'언랭')}]</span> · ${fmt(p.created_at)} ${currentIsAdmin?'<button class="danger" style="float:right" onclick="adminDeletePost(\''+p.id+'\')">삭제</button>':''}</div><div class="body">${esc(p.body)}</div></article>`;
+}
+function renderInfo(){
+  el('viewTitle').textContent='정보';el('viewSub').textContent='bloxdinside 이용 안내';
+  el('viewRoot').innerHTML=`<div class="post"><h3>사용 방법</h3><div class="body">닉네임과 간단한 암호만으로 글쓰기/채팅/클랜 기능을 사용할 수 있습니다. 게시글은 클랜 없이도 작성할 수 있고, 클랜을 선택하면 작성자 옆에 [클랜명]과 [레벨]이 붙습니다.</div></div><div class="post"><h3>저사양 최적화</h3><div class="body">CSS 애니메이션과 대형 이미지, 지속적인 폴링을 사용하지 않고 Realtime 이벤트가 올 때만 데이터를 다시 읽습니다. 게임 iframe도 '플레이' 탭에서만 표시합니다.</div></div>`;
+}
+function renderClan(){
+  el('viewTitle').textContent='클랜';el('viewSub').textContent='자유롭게 만들고 가입하고 탈퇴할 수 있습니다.';
+  let html='<div class="row" style="margin-bottom:12px"><button class="primary" onclick="openClanCreate()">+ 클랜 만들기</button><button class="ghost" onclick="openClanJoin()">클랜 가입</button></div><div class="clans">';
+  html+=clans.map(c=>{const members=profiles.filter(p=>p.clan_id===c.id).length;return `<div class="clan-card"><h4>${esc(c.name)}</h4><div class="small">멤버 ${members}명</div><div class="small" style="margin-top:4px">장: ${esc(c.owner_nickname||'-')}</div></div>`}).join('')||'<div class="empty">아직 클랜이 없습니다.</div>';
+  el('viewRoot').innerHTML=html+'</div>';
+}
+function renderChat(channel='global'){
+  el('viewTitle').textContent=channel==='global'?'채팅':'클랜 채팅';el('viewSub').textContent=channel==='global'?'전체 실시간 채팅':'내 클랜원 전용 채팅';
+  const list=channel==='global'?chats.filter(m=>m.channel==='global'):chats.filter(m=>m.channel==='clan'&&m.clan_id===currentIdentity?.clan_id);
+  el('viewRoot').innerHTML=`<div class="row" style="margin-bottom:10px"><button class="ghost" onclick="renderChat('global')">전체 채팅</button><button class="ghost" onclick="renderChat('clan')">클랜 채팅</button></div><div class="chatbox"><div class="messages" id="messages">${list.map(m=>`<div class="msg"><div class="mmeta"><b>${esc(m.nickname)}</b> <span class="badge">[${esc(m.level||'언랭')}]</span> · ${fmt(m.created_at)}</div><div class="txt">${esc(m.message)}</div></div>`).join('')||'<div class="empty">메시지가 없습니다.</div>'}</div><div class="chat-input"><input id="chatText" placeholder="메시지 입력…" maxlength="300" onkeydown="if(event.key===\'Enter\')sendChat(\''+channel+'\')"><button class="primary" onclick="sendChat(\''+channel+'\')">전송</button></div></div>`;
+  const m=el('messages');if(m)m.scrollTop=m.scrollHeight;
+}
+function renderFriends(){
+  el('viewTitle').textContent='친구';el('viewSub').textContent='친구 기능은 가볍게 시작하도록 준비해 둔 영역입니다.';
+  el('viewRoot').innerHTML='<div class="empty">친구 요청 기능을 나중에 추가할 수 있습니다.<br>현재는 전체 채팅과 클랜 채팅에 집중되어 있습니다.</div>';
+}
+function renderWritten(){
+  el('viewTitle').textContent='쓴 글';el('viewSub').textContent='현재 닉네임으로 작성된 게시글';
+  if(!currentIdentity){el('viewRoot').innerHTML=identityCard();return;}
+  const list=posts.filter(p=>p.nickname===currentIdentity.nickname);el('viewRoot').innerHTML=list.length?list.map(postHTML).join(''):'<div class="empty">아직 작성한 글이 없습니다.</div>';
+}
+function renderPlay(){
+  el('viewTitle').textContent='플레이';el('viewSub').textContent='bloxd.io 게임을 이 페이지 안에서 불러옵니다.';
+  el('viewRoot').innerHTML=`<div class="gamewrap"><iframe class="gameframe" title="bloxd.io" src="https://bloxd.io/" allow="fullscreen; gamepad; autoplay" loading="lazy"></iframe><div class="fallback">게임이 빈 화면으로 보이면 사이트의 보안 정책 때문에 iframe 임베드가 막힌 경우일 수 있습니다. <a href="https://bloxd.io/" target="_blank" rel="noopener" style="color:#2f8cf6;font-weight:800">새 탭에서 bloxd.io 열기</a></div></div>`;
+}
+
+function openModal(title,html){el('modalTitle').textContent=title;el('modalBody').innerHTML=html;el('modal').classList.add('open')}
+function closeModal(){el('modal').classList.remove('open')}
+function openIdentity(){
+  openModal('닉네임 / 간단한 암호',`<div class="row"><div class="grow"><label class="small">닉네임</label><input id="nick" maxlength="20" value="${esc(currentIdentity?.nickname||'')}" placeholder="예: CUBER"></div><div class="grow"><label class="small">간단한 암호</label><input id="pw" type="password" maxlength="40" placeholder="암호"></div></div><div class="small" style="margin-top:8px">같은 닉네임은 암호를 알아야 다시 사용할 수 있습니다.</div><button class="primary" onclick="loginIdentity()" style="margin-top:12px">저장</button>`);
+}
+async function loginIdentity(){
+  const nickname=el('nick').value.trim(),password=el('pw').value;
+  if(nickname.length<2||nickname.length>20||!password){alert('닉네임 2~20자와 암호를 입력하세요.');return;}
+  try{
+    if(onlineMode){currentIdentity=await rpc('login_or_register',{p_nickname:nickname,p_password:password});}
+    else{
+      let p=profiles.find(x=>x.nickname===nickname);if(p&&!confirm('데모 모드에서는 닉네임 암호 확인이 생략됩니다. 계속할까요?'))return;
+      if(!p){p={id:'u'+Date.now(),nickname,level:'언랭',clan_id:null};profiles.push(p);}currentIdentity={...p,clan_name:clans.find(c=>c.id===p.clan_id)?.name||null};demoSave();
+    }
+    currentClan=clans.find(c=>c.id===currentIdentity.clan_id)||null;closeModal();render();
+  }catch(e){alert(e.message||'닉네임 처리 실패');}
+}
+function openWrite(){openPost()}
+function openPost(){
+  const options=['<option value="">클랜 선택 안 함</option>',...clans.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`)].join('');
+  openModal('글쓰기',`<div><label class="small">제목</label><input id="postTitle" maxlength="80" placeholder="제목"></div><div style="margin-top:8px"><label class="small">내용</label><textarea id="postBody" maxlength="5000" placeholder="내용"></textarea></div><div style="margin-top:8px"><label class="small">클랜 (선택)</label><select id="postClan">${options}</select></div><button class="primary" onclick="sendPost()" style="margin-top:12px">등록</button>`);
+}
+async function sendPost(){
+  if(!ensureIdentity())return;
+  const title=el('postTitle').value.trim(),body=el('postBody').value.trim(),clanId=el('postClan').value||null;
+  if(!title||!body){alert('제목과 내용을 입력하세요.');return;}
+  if(clanId&&clanId!==currentIdentity.clan_id){alert('가입한 클랜만 선택할 수 있습니다.');return;}
+  try{
+    if(onlineMode){await rpc('create_post',{p_nickname:currentIdentity.nickname,p_password:window.__bloxdPw,p_title:title,p_body:body,p_clan_id:clanId});await refreshAll();}
+    else{const c=clans.find(x=>x.id===clanId);posts.unshift({id:'p'+Date.now(),nickname:currentIdentity.nickname,level:currentIdentity.level,clan_name:c?.name||null,title,body,created_at:new Date().toISOString()});demoSave();render();}
+    closeModal();
+  }catch(e){alert(e.message||'게시글 등록 실패');}
+}
+function ensureIdentity(){if(!currentIdentity){openIdentity();return false}if(!window.__bloxdPw){openIdentity();return false}return true}
+function openClanCreate(){
+  openModal('클랜 만들기',`<label class="small">클랜 이름</label><input id="clanName" maxlength="24" placeholder="예: CUBER"> <button class="primary" onclick="createClan()" style="margin-top:12px">만들기</button>`);
+}
+async function createClan(){
+  if(!ensureIdentity())return;const name=el('clanName').value.trim();if(name.length<2||name.length>24){alert('클랜 이름 2~24자');return}
+  try{if(onlineMode){const d=await rpc('create_clan',{p_nickname:currentIdentity.nickname,p_password:window.__bloxdPw,p_name:name});currentIdentity=d;await refreshAll();}else{if(currentIdentity.clan_id){alert('먼저 현재 클랜을 탈퇴하세요.');return}const c={id:'c'+Date.now(),name,owner_nickname:currentIdentity.nickname};clans.push(c);currentIdentity.clan_id=c.id;currentIdentity.clan_name=name;profiles.find(p=>p.nickname===currentIdentity.nickname).clan_id=c.id;demoSave();render()}closeModal();}catch(e){alert(e.message||'클랜 생성 실패')}
+}
+function openClanJoin(){
+  openModal('클랜 가입',`<select id="joinClan">${clans.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select><button class="primary" onclick="joinClan()" style="margin-top:12px">가입</button>`)
+}
+async function joinClan(){
+  if(!ensureIdentity())return;const clanId=el('joinClan').value;if(!clanId){alert('클랜이 없습니다.');return}
+  try{if(onlineMode){currentIdentity=await rpc('join_clan',{p_nickname:currentIdentity.nickname,p_password:window.__bloxdPw,p_clan_id:clanId});await refreshAll()}else{const c=clans.find(x=>x.id===clanId);currentIdentity.clan_id=c.id;currentIdentity.clan_name=c.name;profiles.find(p=>p.nickname===currentIdentity.nickname).clan_id=c.id;demoSave();render()}closeModal()}catch(e){alert(e.message||'클랜 가입 실패')}
+}
+async function leaveClan(){
+  if(!currentIdentity||!confirm('클랜에서 탈퇴할까요?'))return;
+  try{if(onlineMode){currentIdentity=await rpc('leave_clan',{p_nickname:currentIdentity.nickname,p_password:window.__bloxdPw});await refreshAll()}else{currentIdentity.clan_id=null;currentIdentity.clan_name=null;profiles.find(p=>p.nickname===currentIdentity.nickname).clan_id=null;demoSave();render()}}catch(e){alert(e.message||'탈퇴 실패')}
+}
+async function sendChat(channel){
+  if(!ensureIdentity())return;const inp=el('chatText');const message=inp?.value.trim();if(!message)return;
+  try{if(onlineMode){await rpc('send_chat',{p_nickname:currentIdentity.nickname,p_password:window.__bloxdPw,p_channel:channel,p_message:message});await refreshAll();}else{if(channel==='clan'&&!currentIdentity.clan_id){alert('클랜에 가입해야 합니다.');return}chats.push({id:'m'+Date.now(),channel,clan_id:channel==='clan'?currentIdentity.clan_id:null,nickname:currentIdentity.nickname,level:currentIdentity.level,message,created_at:new Date().toISOString()});demoSave();render()}if(inp)inp.value=''}catch(e){alert(e.message||'채팅 전송 실패')}
+}
+
+let currentIsAdmin=false; let adminCred=null;
+function openAdminLogin(){
+  openModal('관리자 로그인',`<div class="row"><div class="grow"><label class="small">관리자 닉네임</label><input id="adminNick" placeholder="관리자 닉네임"></div><div class="grow"><label class="small">관리자 암호</label><input id="adminPw" type="password" placeholder="관리자 암호"></div></div><button class="primary" onclick="loginAdmin()" style="margin-top:12px">관리자 모드 진입</button>`)
+}
+async function loginAdmin(){
+  const n=el('adminNick').value.trim(),p=el('adminPw').value;if(!n||!p){alert('관리자 닉네임/암호를 입력하세요.');return}
+  try{if(onlineMode){const ok=await rpc('verify_admin',{p_nickname:n,p_password:p});if(!ok)throw new Error('관리자 인증 실패');adminCred={n,p};currentIsAdmin=true;closeModal();openAdminPanel()}else{alert('데모 모드에서는 관리자 인증을 지원하지 않습니다. 온라인 모드에서 SQL_SETUP의 관리자 값을 설정하세요.')}}catch(e){alert(e.message||'관리자 로그인 실패')}
+}
+function openAdminPanel(){
+  if(!currentIsAdmin){openAdminLogin();return}
+  openModal('관리자 모드',`<div class="row"><div class="grow"><label class="small">대상 닉네임</label><select id="targetNick">${profiles.map(p=>`<option>${esc(p.nickname)}</option>`).join('')}</select></div><div style="width:130px"><label class="small">레벨</label><select id="targetLevel">${LEVELS.map(l=>`<option>${esc(l)}</option>`).join('')}</select></div></div><button class="primary" onclick="adminSetLevel()" style="margin-top:10px">레벨 변경</button><div style="margin-top:18px;font-weight:800">최근 글 삭제</div><table class="admin-table"><thead><tr><th>제목</th><th>작성자</th><th>삭제</th></tr></thead><tbody>${posts.slice(0,30).map(p=>`<tr><td>${esc(p.title)}</td><td>${esc(p.nickname)}</td><td><button class="danger" onclick="adminDeletePost('${p.id}')">삭제</button></td></tr>`).join('')}</tbody></table><div style="margin-top:12px"><button class="ghost" onclick="logoutAdmin()">관리자 모드 종료</button></div>`)
+}
+async function adminSetLevel(){const target=el('targetNick').value,level=el('targetLevel').value;try{await rpc('admin_set_level',{p_admin_nickname:adminCred.n,p_admin_password:adminCred.p,p_target_nickname:target,p_level:level});await refreshAll();alert('레벨을 변경했습니다.');openAdminPanel()}catch(e){alert(e.message||'레벨 변경 실패')}}
+async function adminDeletePost(id){if(!confirm('이 게시글을 삭제할까요?'))return;try{if(onlineMode){await rpc('admin_delete_post',{p_admin_nickname:adminCred.n,p_admin_password:adminCred.p,p_post_id:Number(id)});await refreshAll();if(currentIsAdmin)openAdminPanel()}else{posts=posts.filter(p=>p.id!==id);demoSave();render()}}catch(e){alert(e.message||'삭제 실패')}}
+function logoutAdmin(){currentIsAdmin=false;adminCred=null;closeModal()}
+
+// Capture password after identity login. It is kept only in memory for RPC calls.
+const originalLoginIdentity=loginIdentity;
+loginIdentity=async function(){const pw=el('pw')?.value||'';window.__bloxdPw=pw;return originalLoginIdentity()}
+
+el('openWrite').addEventListener('click',openWrite);
+el('adminBtn').addEventListener('click',openAdminLogin);
+document.querySelectorAll('.navbtn[data-view]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');currentView=b.dataset.view;render()}));
+boot();
+
+/* =======================================================================
+SQL_SETUP - Supabase SQL Editor에 한 번만 실행하세요.
+
+create extension if not exists pgcrypto;
+
+create table if not exists public.profiles(
+  id uuid primary key default gen_random_uuid(),
+  nickname text unique not null,
+  level text not null default '언랭',
+  clan_id uuid,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.user_secrets(
+  profile_id uuid primary key references public.profiles(id) on delete cascade,
+  password_hash text not null
+);
+create table if not exists public.clans(
+  id uuid primary key default gen_random_uuid(),
+  name text unique not null,
+  owner_profile_id uuid not null references public.profiles(id),
+  owner_nickname text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.profiles add constraint profiles_clan_fk foreign key (clan_id) references public.clans(id) on delete set null;
+create table if not exists public.posts(
+  id bigint generated by default as identity primary key,
+  nickname text not null,
+  level text not null default '언랭',
+  clan_name text,
+  title text not null,
+  body text not null,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.chat_messages(
+  id bigint generated by default as identity primary key,
+  channel text not null check(channel in ('global','clan')),
+  clan_id uuid,
+  nickname text not null,
+  level text not null default '언랭',
+  message text not null,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.app_settings(
+  key text primary key,
+  value text not null
+);
+
+-- 관리자 값을 변경하세요. 예: digest('내관리자비번','sha256')::text
+insert into public.app_settings(key,value)
+values
+ ('admin_nickname','admin'),
+ ('admin_password_hash', encode(digest('CHANGE_ME_ADMIN_PASSWORD','sha256'),'hex'))
+on conflict(key) do nothing;
+
+alter table public.profiles enable row level security;
+alter table public.user_secrets enable row level security;
+alter table public.clans enable row level security;
+alter table public.posts enable row level security;
+alter table public.chat_messages enable row level security;
+alter table public.app_settings enable row level security;
+
+drop policy if exists profiles_read on public.profiles;
+create policy profiles_read on public.profiles for select to anon, authenticated using (true);
+drop policy if exists clans_read on public.clans;
+create policy clans_read on public.clans for select to anon, authenticated using (true);
+drop policy if exists posts_read on public.posts;
+create policy posts_read on public.posts for select to anon, authenticated using (true);
+drop policy if exists chat_read on public.chat_messages;
+create policy chat_read on public.chat_messages for select to anon, authenticated using (true);
+
+-- client가 직접 insert/update/delete 하지 못하게 막고 RPC만 사용합니다.
+revoke all on public.profiles, public.user_secrets, public.clans, public.posts, public.chat_messages, public.app_settings from anon, authenticated;
+grant select on public.profiles, public.clans, public.posts, public.chat_messages to anon, authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
+
+create or replace function public.login_or_register(p_nickname text,p_password text)
+returns jsonb language plpgsql security definer set search_path=public as $$
+declare p profiles%rowtype; s text;
+begin
+  if length(trim(p_nickname))<2 or length(trim(p_nickname))>20 then raise exception '닉네임은 2~20자입니다.'; end if;
+  if length(p_password)<1 then raise exception '암호를 입력하세요.'; end if;
+  select * into p from profiles where nickname=trim(p_nickname);
+  if not found then
+    insert into profiles(nickname) values(trim(p_nickname)) returning * into p;
+    insert into user_secrets(profile_id,password_hash) values(p.id,encode(digest(p_password,'sha256'),'hex'));
+  else
+    select password_hash into s from user_secrets where profile_id=p.id;
+    if s is null or s <> encode(digest(p_password,'sha256'),'hex') then raise exception '닉네임 또는 암호가 맞지 않습니다.'; end if;
+  end if;
+  return jsonb_build_object('id',p.id,'nickname',p.nickname,'level',p.level,'clan_id',p.clan_id,'clan_name',(select name from clans where id=p.clan_id));
+end $$;
+grant execute on function public.login_or_register(text,text) to anon, authenticated;
+
+create or replace function public.create_clan(p_nickname text,p_password text,p_name text)
+returns jsonb language plpgsql security definer set search_path=public as $$
+declare me jsonb; pid uuid; cid uuid;
+begin
+  me:=public.login_or_register(p_nickname,p_password); pid:=(me->>'id')::uuid;
+  if (me->>'clan_id') is not null then raise exception '이미 클랜에 가입되어 있습니다. 먼저 탈퇴하세요.'; end if;
+  insert into clans(name,owner_profile_id,owner_nickname) values(trim(p_name),pid,trim(p_nickname)) returning id into cid;
+  update profiles set clan_id=cid where id=pid;
+  return jsonb_build_object('id',pid,'nickname',trim(p_nickname),'level',(select level from profiles where id=pid),'clan_id',cid,'clan_name',trim(p_name));
+exception when unique_violation then raise exception '이미 존재하는 클랜 이름입니다.';
+end $$;
+grant execute on function public.create_clan(text,text,text) to anon, authenticated;
+
+create or replace function public.join_clan(p_nickname text,p_password text,p_clan_id uuid)
+returns jsonb language plpgsql security definer set search_path=public as $$
+declare me jsonb; pid uuid; c clans%rowtype; p profiles%rowtype;
+begin
+  me:=public.login_or_register(p_nickname,p_password); pid:=(me->>'id')::uuid; select * into c from clans where id=p_clan_id; if not found then raise exception '클랜이 없습니다.'; end if;
+  update profiles set clan_id=c.id where id=pid returning * into p;
+  return jsonb_build_object('id',p.id,'nickname',p.nickname,'level',p.level,'clan_id',p.clan_id,'clan_name',c.name);
+end $$;
+grant execute on function public.join_clan(text,text,uuid) to anon, authenticated;
+
+create or replace function public.leave_clan(p_nickname text,p_password text)
+returns jsonb language plpgsql security definer set search_path=public as $$
+declare me jsonb; pid uuid; p profiles%rowtype;
+begin
+  me:=public.login_or_register(p_nickname,p_password); pid:=(me->>'id')::uuid; update profiles set clan_id=null where id=pid returning * into p;
+  return jsonb_build_object('id',p.id,'nickname',p.nickname,'level',p.level,'clan_id',null,'clan_name',null);
+end $$;
+grant execute on function public.leave_clan(text,text) to anon, authenticated;
+
+create or replace function public.create_post(p_nickname text,p_password text,p_title text,p_body text,p_clan_id uuid default null)
+returns bigint language plpgsql security definer set search_path=public as $$
+declare me jsonb; pid uuid; p profiles%rowtype; c clans%rowtype; x bigint;
+begin
+  me:=public.login_or_register(p_nickname,p_password); pid:=(me->>'id')::uuid; select * into p from profiles where id=pid;
+  if p_clan_id is not null then
+    if p.clan_id<>p_clan_id then raise exception '가입한 클랜만 선택할 수 있습니다.'; end if;
+    select * into c from clans where id=p_clan_id;
+  end if;
+  insert into posts(nickname,level,clan_name,title,body) values(p.nickname,p.level,case when p_clan_id is null then null else c.name end,trim(p_title),trim(p_body)) returning id into x;
+  return x;
+end $$;
+grant execute on function public.create_post(text,text,text,text,uuid) to anon, authenticated;
+
+create or replace function public.send_chat(p_nickname text,p_password text,p_channel text,p_message text)
+returns bigint language plpgsql security definer set search_path=public as $$
+declare me jsonb; pid uuid; p profiles%rowtype; x bigint;
+begin
+  me:=public.login_or_register(p_nickname,p_password); pid:=(me->>'id')::uuid; select * into p from profiles where id=pid;
+  if p_channel='clan' and p.clan_id is null then raise exception '클랜 채팅은 클랜 가입자만 사용할 수 있습니다.'; end if;
+  insert into chat_messages(channel,clan_id,nickname,level,message) values(p_channel,case when p_channel='clan' then p.clan_id else null end,p.nickname,p.level,trim(p_message)) returning id into x;
+  return x;
+end $$;
+grant execute on function public.send_chat(text,text,text,text) to anon, authenticated;
+
+create or replace function public.verify_admin(p_nickname text,p_password text)
+returns boolean language sql security definer set search_path=public as $$
+  select exists(select 1 from app_settings where key='admin_nickname' and value=trim(p_nickname))
+     and exists(select 1 from app_settings where key='admin_password_hash' and value=encode(digest(p_password,'sha256'),'hex'));
+$$;
+grant execute on function public.verify_admin(text,text) to anon, authenticated;
+
+create or replace function public.admin_set_level(p_admin_nickname text,p_admin_password text,p_target_nickname text,p_level text)
+returns boolean language plpgsql security definer set search_path=public as $$
+begin
+  if not public.verify_admin(p_admin_nickname,p_admin_password) then raise exception '관리자 인증 실패'; end if;
+  update profiles set level=p_level where nickname=trim(p_target_nickname);
+  update posts set level=p_level where nickname=trim(p_target_nickname);
+  update chat_messages set level=p_level where nickname=trim(p_target_nickname);
+  return true;
+end $$;
+grant execute on function public.admin_set_level(text,text,text,text) to anon, authenticated;
+
+create or replace function public.admin_delete_post(p_admin_nickname text,p_admin_password text,p_post_id bigint)
+returns boolean language plpgsql security definer set search_path=public as $$
+begin
+  if not public.verify_admin(p_admin_nickname,p_admin_password) then raise exception '관리자 인증 실패'; end if;
+  delete from posts where id=p_post_id;
+  return true;
+end $$;
+grant execute on function public.admin_delete_post(text,text,bigint) to anon, authenticated;
+
+-- Realtime에서 변화를 받도록 테이블을 publication에 추가합니다.
+alter publication supabase_realtime add table public.posts;
+alter publication supabase_realtime add table public.chat_messages;
+alter publication supabase_realtime add table public.clans;
+alter publication supabase_realtime add table public.profiles;
+
+-- SQL 실행 후, 위의 app_settings를 예시처럼 원하는 관리자 정보로 바꿔도 됩니다.
+-- update public.app_settings set value='내관리자닉네임' where key='admin_nickname';
+-- update public.app_settings set value=encode(digest('내관리자암호','sha256'),'hex') where key='admin_password_hash';
+======================================================================= */
+</script>
+</body>
+</html>
